@@ -2,7 +2,7 @@
   <img src="public/logoEN.png" alt="Ко-да-ям logo" width="120" />
 </p>
 
-<h1 align="center">Ко-да-ям <span style="font-weight:normal">(What-to-eat)</span></h1>
+<h1 align="center">Ко-да-ям (What-to-eat)</h1>
 
 <p align="center">
   <em>Smart meal planning. Only recipes you can eat.</em><br/>
