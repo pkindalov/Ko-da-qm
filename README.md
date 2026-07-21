@@ -59,9 +59,9 @@ It's a full-stack app (React frontend + Supabase backend) with real auth, a Post
 
 ### Weekly Planner
 
-| Empty planner | Filled by Gemini |
-|---|---|
-| ![Planner empty](docs/screenshots/planner_empty.png) | ![Planner with Gemini](docs/screenshots/planner_with_gemini.png) |
+| Empty planner | Filled by Gemini | Full week, filled |
+|---|---|---|
+| ![Planner empty](docs/screenshots/planner_empty.png) | ![Planner with Gemini](docs/screenshots/planner_with_gemini.png) | ![Planner full week](docs/screenshots/planner_with_gemini_full.png) |
 
 ### Cookbook & PDF Export
 
