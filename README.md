@@ -35,9 +35,9 @@ It's a full-stack app (React frontend + Supabase backend) with real auth, a Post
 
 ### Landing & Auth
 
-| Landing page | Features |
-|---|---|
-| ![Landing](docs/screenshots/landing.png) | ![Features](docs/screenshots/features.png) |
+| Landing page | Features | How it works |
+|---|---|---|
+| ![Landing](docs/screenshots/landing.png) | ![Features](docs/screenshots/features.png) | ![How it works](docs/screenshots/how-it-works.png) |
 
 | Login | Register |
 |---|---|
@@ -45,9 +45,13 @@ It's a full-stack app (React frontend + Supabase backend) with real auth, a Post
 
 ### Home, Fridge & Recipes
 
-| Home dashboard | Fridge (closed / open) |
+| Home dashboard |
+|---|
+| ![Home](docs/screenshots/home.png) |
+
+| Fridge (closed) | Fridge (open) |
 |---|---|
-| ![Home](docs/screenshots/home.png) | ![Fridge](docs/screenshots/fridge2.png) |
+| ![Fridge closed](docs/screenshots/fridge1.png) | ![Fridge open](docs/screenshots/fridge2.png) |
 
 | AI recipe suggestions (Gemini) | Recipe collection |
 |---|---|
