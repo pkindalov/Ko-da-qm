@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAppData } from './useAppData';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { settle } from '../../test/settle';
 
 const { mockInsert, mockDelete, mockUpdate, mockEq, mockSelect, mockSingle, mockFrom, mockGetSession } = vi.hoisted(() => {
   const mockSingle = vi.fn();
@@ -74,11 +76,12 @@ describe('useAppData – addRecipe', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const recipe = makeRecipe();
     await act(async () => { await result.current.addRecipe(recipe); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -97,11 +100,12 @@ describe('useAppData – addRecipe', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const recipe = makeRecipe({ nameEn: undefined, authorName: undefined, authorEmail: undefined });
     await act(async () => { await result.current.addRecipe(recipe); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ name_en: null, author_name: null, author_email: null }),
@@ -112,10 +116,11 @@ describe('useAppData – addRecipe', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { await result.current.addRecipe(makeRecipe({ sourceLang: 'bg' })); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ source_lang: 'bg' }),
@@ -126,11 +131,12 @@ describe('useAppData – addRecipe', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const imageUrl = 'https://www.themealdb.com/images/media/meals/abc123.jpg';
     await act(async () => { await result.current.addRecipe(makeRecipe({ imageUrl })); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ image_url: imageUrl }),
@@ -141,10 +147,11 @@ describe('useAppData – addRecipe', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { await result.current.addRecipe(makeRecipe({ imageUrl: undefined })); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ image_url: null }),
@@ -159,13 +166,14 @@ describe('useAppData – addRecipe', () => {
       delete: mockDelete,
     }));
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({ data: { session: null } });
 
     await act(async () => { await result.current.addRecipe(makeRecipe()); });
+    await settle();
 
     expect(mockInsert).not.toHaveBeenCalled();
   });
@@ -181,14 +189,16 @@ describe('useAppData – updateRecipe', () => {
     mockInsert.mockResolvedValue({ data: null, error: null });
     mockEq.mockReturnValue({ eq: mockEq });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const recipe = makeRecipe();
     await act(async () => { await result.current.addRecipe(recipe); });
+    await settle();
 
     const updated = makeRecipe({ name: 'Cheese Omelette', time: 20 });
     await act(async () => { await result.current.updateRecipe(updated); });
+    await settle();
 
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Cheese Omelette', time: 20 }),
@@ -203,11 +213,12 @@ describe('useAppData – updateRecipe', () => {
     mockInsert.mockResolvedValue({ data: null, error: null });
     mockEq.mockReturnValue({ eq: mockEq });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const recipe = makeRecipe({ nameEn: undefined, authorName: undefined, authorEmail: undefined });
     await act(async () => { await result.current.updateRecipe(recipe); });
+    await settle();
 
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ name_en: null, author_name: null, author_email: null }),
@@ -218,11 +229,12 @@ describe('useAppData – updateRecipe', () => {
     setupLoadAllMocks();
     mockEq.mockReturnValue({ eq: mockEq });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const imageUrl = 'https://www.themealdb.com/images/media/meals/xyz.jpg';
     await act(async () => { await result.current.updateRecipe(makeRecipe({ imageUrl })); });
+    await settle();
 
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ image_url: imageUrl }),
@@ -238,8 +250,8 @@ describe('useAppData – loadAll recipe select fields', () => {
   it('selects only the required recipe fields – no wildcard', async () => {
     setupLoadAllMocks();
 
-    renderHook(() => useAppData());
-    await act(async () => {});
+    renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockSelect).toHaveBeenCalledWith(
       'id, user_id, name, name_en, name_translated, source_lang, emoji, image_url, image_urls, ingredients, steps, ingredients_translated, steps_translated, time, tags, difficulty, required_ingredients, is_ai, is_public, author_name, author_email',
@@ -281,8 +293,8 @@ describe('useAppData – loadAll recipe authorId', () => {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].authorId).toBe('user-1');
   });
@@ -316,8 +328,8 @@ describe('useAppData – loadAll recipe authorId', () => {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].authorId).toBeUndefined();
   });
@@ -358,8 +370,8 @@ describe('useAppData – loadAll recipe imageUrl', () => {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].imageUrl).toBe(imageUrl);
   });
@@ -393,8 +405,8 @@ describe('useAppData – loadAll recipe imageUrl', () => {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].imageUrl).toBeUndefined();
   });
@@ -409,11 +421,12 @@ describe('useAppData – addRecipe imageUrls', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const imageUrls = ['https://example.com/a.jpg', 'https://example.com/b.jpg'];
     await act(async () => { await result.current.addRecipe(makeRecipe({ imageUrls })); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ image_urls: imageUrls }),
@@ -424,10 +437,11 @@ describe('useAppData – addRecipe imageUrls', () => {
     setupLoadAllMocks();
     mockInsert.mockResolvedValue({ data: null, error: null });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { await result.current.addRecipe(makeRecipe({ imageUrls: undefined })); });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ image_urls: [] }),
@@ -444,11 +458,12 @@ describe('useAppData – updateRecipe imageUrls', () => {
     setupLoadAllMocks();
     mockEq.mockReturnValue({ eq: mockEq });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const imageUrls = ['https://example.com/photo.jpg'];
     await act(async () => { await result.current.updateRecipe(makeRecipe({ imageUrls })); });
+    await settle();
 
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ image_urls: imageUrls }),
@@ -459,10 +474,11 @@ describe('useAppData – updateRecipe imageUrls', () => {
     setupLoadAllMocks();
     mockEq.mockReturnValue({ eq: mockEq });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { await result.current.updateRecipe(makeRecipe({ imageUrls: undefined })); });
+    await settle();
 
     expect(mockUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ image_urls: [] }),
@@ -510,8 +526,8 @@ describe('useAppData – loadAll recipe imageUrls', () => {
     const imageUrls = ['https://example.com/a.jpg', 'https://example.com/b.jpg'];
     setupWithImageUrls(imageUrls);
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].imageUrls).toEqual(imageUrls);
   });
@@ -519,8 +535,8 @@ describe('useAppData – loadAll recipe imageUrls', () => {
   it('sets imageUrls to undefined when image_urls is an empty array', async () => {
     setupWithImageUrls([]);
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].imageUrls).toBeUndefined();
   });
@@ -528,8 +544,8 @@ describe('useAppData – loadAll recipe imageUrls', () => {
   it('sets imageUrls to undefined when image_urls is null', async () => {
     setupWithImageUrls(null);
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.recipes[0].imageUrls).toBeUndefined();
   });
@@ -545,12 +561,14 @@ describe('useAppData – removeRecipe', () => {
     mockInsert.mockResolvedValue({ data: null, error: null });
     mockEq.mockReturnValue({ eq: mockEq });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const recipe = makeRecipe();
     await act(async () => { await result.current.addRecipe(recipe); });
+    await settle();
     await act(async () => { await result.current.removeRecipe('recipe-1'); });
+    await settle();
 
     expect(mockDelete).toHaveBeenCalled();
     expect(mockEq).toHaveBeenCalledWith('id', 'recipe-1');

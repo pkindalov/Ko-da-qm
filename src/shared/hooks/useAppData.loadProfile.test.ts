@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAppData } from './useAppData';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { settle } from '../../test/settle';
 
 const { mockSingle, mockEq, mockSelect, mockInsert, mockFrom, mockGetSession } = vi.hoisted(() => {
   const mockSingle = vi.fn();
@@ -52,8 +54,8 @@ describe('useAppData – loadProfile', () => {
       dietary_prefs: ['vegan'],
     });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockFrom).toHaveBeenCalledWith('users');
     expect(result.current.profile).toEqual({
@@ -68,8 +70,8 @@ describe('useAppData – loadProfile', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-2', user_metadata: { name: 'Мария' } } } } });
     makeFromChain(null);
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'user-2', name: 'Мария' }),
@@ -81,8 +83,8 @@ describe('useAppData – loadProfile', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-3', user_metadata: {} } } } });
     makeFromChain(null);
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'user-3', name: '' }),
@@ -93,8 +95,8 @@ describe('useAppData – loadProfile', () => {
   it('does not load profile when there is no authenticated user', async () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockFrom).not.toHaveBeenCalled();
     expect(result.current.loading).toBe(false);
@@ -104,8 +106,8 @@ describe('useAppData – loadProfile', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-42', user_metadata: {} } } } });
     makeFromChain({ name: 'Test', allergies: [], dislikes: [], dietary_prefs: [] });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.userId).toBe('user-42');
   });
@@ -113,8 +115,8 @@ describe('useAppData – loadProfile', () => {
   it('exposes empty userId when there is no authenticated user', async () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.userId).toBe('');
   });
@@ -134,7 +136,7 @@ describe('useAppData – loadProfile', () => {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     });
 
-    const { result } = renderHook(() => useAppData());
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
 
     // Drain microtasks so getSession resolves and code reaches Promise.all,
     // but profilePromise is still pending so Promise.all hasn't settled yet.
@@ -145,6 +147,7 @@ describe('useAppData – loadProfile', () => {
     await act(async () => {
       resolveProfile({ data: { name: 'Test', allergies: [], dislikes: [], dietary_prefs: [] }, error: null });
     });
+    await settle();
 
     expect(result.current.loading).toBe(false);
   });
@@ -163,8 +166,8 @@ describe('useAppData – loadProfile', () => {
       return { select: () => ({ eq: () => ({ data: [], error: null }) }) };
     });
 
-    renderHook(() => useAppData());
-    await act(async () => {});
+    renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockUpdate).toHaveBeenCalledWith({ disabled_at: null });
     expect(mockUpdateEq).toHaveBeenCalledWith('id', 'user-1');
@@ -180,8 +183,8 @@ describe('useAppData – loadProfile', () => {
       return { select: () => ({ eq: () => ({ data: [], error: null }) }) };
     });
 
-    renderHook(() => useAppData());
-    await act(async () => {});
+    renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockUpdate).not.toHaveBeenCalled();
   });
@@ -190,8 +193,8 @@ describe('useAppData – loadProfile', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-1', user_metadata: {} } } } });
     makeFromChain({ name: 'Test', allergies: [], dislikes: [], dietary_prefs: [] });
 
-    renderHook(() => useAppData());
-    await act(async () => {});
+    renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockSelect).toHaveBeenCalledWith('name, allergies, dislikes, dietary_prefs, disabled_at');
   });

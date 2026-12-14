@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProtectedRoute } from './features/auth/components/ProtectedRoute';
 import { ErrorBoundary } from './shared/components/ErrorBoundary';
+import { useClearCacheOnSignOut } from './shared/hooks/useClearCacheOnSignOut';
 import './shared/styles/globals.css';
 
 const AppShell = lazy(() => import('./app/AppShell').then(m => ({ default: m.AppShell })));
@@ -32,6 +33,8 @@ const ScrollToTop = () => {
 };
 
 export const App = () => {
+  useClearCacheOnSignOut(queryClient);
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

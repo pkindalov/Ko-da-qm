@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAppData } from './useAppData';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { settle } from '../../test/settle';
 import type { Product } from '../types';
 import { DEFAULT_PRODUCTS } from '../constants/defaults';
 
@@ -50,35 +52,39 @@ describe('useAppData – setProducts (remove)', () => {
   });
 
   it('removes the product from state immediately', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const userProduct = makeUserProduct();
 
     await act(async () => {
       result.current.setProducts([...DEFAULT_PRODUCTS, userProduct]);
     });
+    await settle();
     expect(result.current.products).toContainEqual(userProduct);
 
     await act(async () => {
       result.current.setProducts(DEFAULT_PRODUCTS);
     });
+    await settle();
 
     expect(result.current.products).not.toContainEqual(userProduct);
     expect(result.current.products).toEqual(DEFAULT_PRODUCTS);
   });
 
   it('calls delete when the last user product is removed', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     // Add then remove a user product
     await act(async () => {
       result.current.setProducts([...DEFAULT_PRODUCTS, makeUserProduct()]);
     });
+    await settle();
     await act(async () => {
       result.current.setProducts(DEFAULT_PRODUCTS);
     });
+    await settle();
 
     expect(mockFrom).toHaveBeenLastCalledWith('products');
     expect(mockDelete).toHaveBeenCalled();
@@ -86,8 +92,8 @@ describe('useAppData – setProducts (remove)', () => {
   });
 
   it('calls upsert + delete cleanup when some user products still remain', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const keep = makeUserProduct({ id: 'uuid-keep', name: 'Морков', emoji: '🥕' });
     const remove = makeUserProduct({ id: 'uuid-remove', name: 'Лук', emoji: '🧅' });
@@ -96,9 +102,11 @@ describe('useAppData – setProducts (remove)', () => {
     await act(async () => {
       result.current.setProducts([...DEFAULT_PRODUCTS, keep, remove]);
     });
+    await settle();
     await act(async () => {
       result.current.setProducts([...DEFAULT_PRODUCTS, keep]);
     });
+    await settle();
 
     expect(mockUpsert).toHaveBeenLastCalledWith(
       [expect.objectContaining({ id: 'uuid-keep', user_id: USER_ID })],
@@ -109,32 +117,34 @@ describe('useAppData – setProducts (remove)', () => {
   it('does not call supabase when there is no session', async () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
 
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => {
       result.current.setProducts(DEFAULT_PRODUCTS);
     });
+    await settle();
 
     expect(mockDelete).not.toHaveBeenCalled();
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
   it('never syncs default products (p1, p2…) to supabase', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => {
       result.current.setProducts(DEFAULT_PRODUCTS);
     });
+    await settle();
 
     // Default-only → userProducts is empty → delete-all path, upsert never called
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
   it('updates state even when the upsert fails, but skips the delete cleanup', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const keep = makeUserProduct({ id: 'uuid-keep', name: 'Морков', emoji: '🥕' });
     const remove = makeUserProduct({ id: 'uuid-remove', name: 'Лук', emoji: '🧅' });
@@ -142,12 +152,14 @@ describe('useAppData – setProducts (remove)', () => {
     await act(async () => {
       result.current.setProducts([...DEFAULT_PRODUCTS, keep, remove]);
     });
+    await settle();
 
     mockUpsert.mockResolvedValueOnce({ error: { message: 'upsert failed' } });
 
     await act(async () => {
       result.current.setProducts([...DEFAULT_PRODUCTS, keep]);
     });
+    await settle();
 
     // State reflects the removal despite the Supabase error
     expect(result.current.products).not.toContainEqual(remove);
