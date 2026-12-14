@@ -46,6 +46,12 @@ describe('LoginScreen', () => {
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
   });
 
+  it('tells password managers which fields are the username and the current password', async () => {
+    await renderLogin();
+    expect(screen.getByPlaceholderText('you@example.com')).toHaveAttribute('autocomplete', 'username');
+    expect(screen.getByPlaceholderText('••••••••')).toHaveAttribute('autocomplete', 'current-password');
+  });
+
   it('calls signInWithPassword with entered credentials on submit', async () => {
     mockSignIn.mockResolvedValue({ error: null });
     const user = userEvent.setup();
