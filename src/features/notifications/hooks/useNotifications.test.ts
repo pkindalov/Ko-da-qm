@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { createQueryWrapper } from '../../../test/queryWrapper';
+import { settle } from '../../../test/settle';
 import { useNotifications } from './useNotifications';
 
 const { mockGetSession, mockFrom, mockRemoveChannel, mockChannel, mockLimit, mockOrder, mockSelect, mockEq, mockIn, mockUpdate, mockDelete } = vi.hoisted(() => {
@@ -32,15 +33,6 @@ vi.mock('../../../lib/supabase', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: vi.fn() }));
-
-const SETTLE_ROUNDS = 5;
-
-// React Query notifies on a macrotask, and the user-id query and the notifications query run one after the other.
-const settle = async () => {
-  for (let round = 0; round < SETTLE_ROUNDS; round += 1) {
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-  }
-};
 
 const makeRow = (overrides = {}) => ({
   id: 'n1',

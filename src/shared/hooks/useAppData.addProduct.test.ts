@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAppData } from './useAppData';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { settle } from '../../test/settle';
 
 const { mockSingle, mockSelect, mockInsert, mockFrom, mockGetSession } = vi.hoisted(() => {
   const mockSingle = vi.fn();
@@ -31,8 +33,8 @@ describe('useAppData – addProduct', () => {
   });
 
   it('inserts the product in supabase and appends it to products state', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     mockGetSession.mockResolvedValueOnce({ data: { session: { user: { id: 'user-123' } } } });
     mockSingle.mockResolvedValueOnce({ data: { id: 'new-uuid' }, error: null });
@@ -48,6 +50,7 @@ describe('useAppData – addProduct', () => {
     await act(async () => {
       await result.current.addProduct(newProduct);
     });
+    await settle();
 
     expect(mockFrom).toHaveBeenCalledWith('products');
     expect(mockInsert).toHaveBeenCalledWith({
@@ -62,8 +65,8 @@ describe('useAppData – addProduct', () => {
   });
 
   it('does nothing when no user is logged in', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     const initialProducts = result.current.products;
 
@@ -75,14 +78,15 @@ describe('useAppData – addProduct', () => {
         status: 'liked',
       });
     });
+    await settle();
 
     expect(mockInsert).not.toHaveBeenCalled();
     expect(result.current.products).toEqual(initialProducts);
   });
 
   it('does not update state when supabase returns an error', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     mockGetSession.mockResolvedValueOnce({ data: { session: { user: { id: 'user-123' } } } });
     mockSingle.mockResolvedValueOnce({ data: null, error: { message: 'DB error' } });
@@ -97,13 +101,14 @@ describe('useAppData – addProduct', () => {
         status: 'liked',
       });
     });
+    await settle();
 
     expect(result.current.products).toEqual(initialProducts);
   });
 
   it('sets name_en to null when nameEn is not provided', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {});
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     mockGetSession.mockResolvedValueOnce({ data: { session: { user: { id: 'user-123' } } } });
     mockSingle.mockResolvedValueOnce({ data: { id: 'new-uuid' }, error: null });
@@ -116,6 +121,7 @@ describe('useAppData – addProduct', () => {
         status: 'liked',
       });
     });
+    await settle();
 
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ name_en: null }),
@@ -123,8 +129,8 @@ describe('useAppData – addProduct', () => {
   });
 
   it('accumulates products in state across sequential calls', async () => {
-    const { result } = renderHook(() => useAppData());
-    await act(async () => {}); // flush loadAll (null user → no-op)
+    const { result } = renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
 
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'user-123' } } } });
     mockSingle
@@ -134,9 +140,11 @@ describe('useAppData – addProduct', () => {
     await act(async () => {
       await result.current.addProduct({ name: 'Ябълка', emoji: '🍎', category: 'fruit', status: 'liked' });
     });
+    await settle();
     await act(async () => {
       await result.current.addProduct({ name: 'Круша', emoji: '🍐', category: 'fruit', status: 'liked' });
     });
+    await settle();
 
     expect(result.current.products).toContainEqual(expect.objectContaining({ id: 'uuid-1', name: 'Ябълка' }));
     expect(result.current.products).toContainEqual(expect.objectContaining({ id: 'uuid-2', name: 'Круша' }));

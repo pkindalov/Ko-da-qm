@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { useAppData } from './useAppData';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { settle } from '../../test/settle';
 
 const { mockFridgeSelect, mockProductsSelect, mockFrom, mockGetSession } = vi.hoisted(() => {
   const mockFridgeSelect = vi.fn(() => ({ eq: () => Promise.resolve({ data: [], error: null }) }));
@@ -43,14 +45,14 @@ describe('useAppData – loadAll select fields', () => {
   });
 
   it('selects only the required fridge_items fields – no wildcard', async () => {
-    renderHook(() => useAppData());
-    await act(async () => {});
+    renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
     expect(mockFridgeSelect).toHaveBeenCalledWith('id, name, emoji, category');
   });
 
   it('selects only the required products fields – no wildcard', async () => {
-    renderHook(() => useAppData());
-    await act(async () => {});
+    renderHook(() => useAppData(), { wrapper: createQueryWrapper() });
+    await settle();
     expect(mockProductsSelect).toHaveBeenCalledWith('id, name, name_en, category, status, emoji');
   });
 });
