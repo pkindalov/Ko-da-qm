@@ -45,6 +45,13 @@ describe('RegisterScreen', () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
   });
 
+  it('tells password managers that both password fields are new passwords', async () => {
+    await renderRegister();
+    screen.getAllByPlaceholderText('••••••••').forEach(passwordField => {
+      expect(passwordField).toHaveAttribute('autocomplete', 'new-password');
+    });
+  });
+
   it('renders the name field', async () => {
     await renderRegister();
     expect(screen.getByPlaceholderText('Иван Иванов')).toBeInTheDocument();

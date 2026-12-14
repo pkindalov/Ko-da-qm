@@ -132,6 +132,7 @@ export const LoginScreen = () => {
                   <input
                     className="input-field"
                     type="email"
+                    autoComplete="email"
                     value={forgotEmail}
                     onChange={(e) => { setForgotEmail(e.target.value); setForgotEmailError(''); }}
                     placeholder="you@example.com"
@@ -157,6 +158,7 @@ export const LoginScreen = () => {
                 <input
                   className="input-field"
                   type="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setFieldErrors((prev) => ({ ...prev, email: undefined })); }}
                   placeholder="you@example.com"
@@ -168,6 +170,7 @@ export const LoginScreen = () => {
                 <input
                   className="input-field"
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, password: undefined })); }}
                   placeholder="••••••••"

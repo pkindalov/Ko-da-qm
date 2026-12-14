@@ -146,6 +146,7 @@ export const RegisterScreen = () => {
             <input
               className="input-field"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => { setEmail(e.target.value); setFieldErrors((prev) => ({ ...prev, email: undefined })); }}
               placeholder="you@example.com"
@@ -157,6 +158,7 @@ export const RegisterScreen = () => {
             <input
               className="input-field"
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, password: undefined })); }}
               placeholder="••••••••"
@@ -168,6 +170,7 @@ export const RegisterScreen = () => {
             <input
               className="input-field"
               type="password"
+              autoComplete="new-password"
               value={confirm}
               onChange={(e) => { setConfirm(e.target.value); setFieldErrors((prev) => ({ ...prev, confirm: undefined })); }}
               placeholder="••••••••"
