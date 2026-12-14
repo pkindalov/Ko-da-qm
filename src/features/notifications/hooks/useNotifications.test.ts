@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { createQueryWrapper } from '../../../test/queryWrapper';
 import { useNotifications } from './useNotifications';
 
 const { mockGetSession, mockFrom, mockRemoveChannel, mockChannel, mockLimit, mockOrder, mockSelect, mockEq, mockIn, mockUpdate, mockDelete } = vi.hoisted(() => {
@@ -31,6 +32,15 @@ vi.mock('../../../lib/supabase', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: vi.fn() }));
+
+const SETTLE_ROUNDS = 5;
+
+// React Query notifies on a macrotask, and the user-id query and the notifications query run one after the other.
+const settle = async () => {
+  for (let round = 0; round < SETTLE_ROUNDS; round += 1) {
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+  }
+};
 
 const makeRow = (overrides = {}) => ({
   id: 'n1',
@@ -64,8 +74,8 @@ describe('useNotifications', () => {
   it('stays empty and does not query when user is not authenticated', async () => {
     mockGetSession.mockResolvedValue({ data: { session: null } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications).toEqual([]);
     expect(result.current.unreadCount).toBe(0);
@@ -76,8 +86,8 @@ describe('useNotifications', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
     mockLimit.mockResolvedValue({ data: [makeRow()], error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(1);
     expect(result.current.notifications[0]).toMatchObject({
@@ -96,8 +106,8 @@ describe('useNotifications', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
     mockLimit.mockResolvedValue({ data: [makeRow({ actor: null, actor_id: null })], error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications[0].actorName).toBeNull();
     expect(result.current.notifications[0].actorId).toBeNull();
@@ -110,8 +120,8 @@ describe('useNotifications', () => {
       error: null,
     });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(2);
     expect(result.current.unreadCount).toBe(1);
@@ -122,12 +132,13 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1', is_read: false })], error: null });
     mockEq.mockResolvedValue({ error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(false);
 
     await act(async () => { result.current.markAsRead('n1'); });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(true);
     expect(result.current.unreadCount).toBe(0);
@@ -140,10 +151,11 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1', is_read: false })], error: null });
     mockEq.mockResolvedValue({ error: { message: 'DB error' } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAsRead('n1'); });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(false);
     expect(result.current.unreadCount).toBe(1);
@@ -157,10 +169,11 @@ describe('useNotifications', () => {
     });
     mockIn.mockResolvedValue({ error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAllAsRead(); });
+    await settle();
 
     expect(result.current.unreadCount).toBe(0);
     expect(mockIn).toHaveBeenCalledWith('id', ['n1', 'n2']);
@@ -170,10 +183,11 @@ describe('useNotifications', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1', is_read: true })], error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAllAsRead(); });
+    await settle();
 
     expect(mockIn).not.toHaveBeenCalled();
   });
@@ -186,10 +200,11 @@ describe('useNotifications', () => {
     });
     mockIn.mockResolvedValue({ error: { message: 'DB error' } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAllAsRead(); });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(false);
     expect(result.current.notifications[1].isRead).toBe(false);
@@ -201,8 +216,8 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: null, error: { message: 'DB error' } });
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications).toEqual([]);
     expect(consoleSpy).toHaveBeenCalledWith('loadNotifications error:', { message: 'DB error' });
@@ -213,8 +228,8 @@ describe('useNotifications', () => {
     mockGetSession.mockRejectedValue(new Error('Network error'));
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications).toEqual([]);
     expect(consoleSpy).toHaveBeenCalledWith('getSession error:', expect.any(Error));
@@ -224,8 +239,8 @@ describe('useNotifications', () => {
   it('subscribes to realtime channel for the authenticated user', async () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
 
-    renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(mockChannel).toHaveBeenCalledWith('notifications:u1');
   });
@@ -233,8 +248,8 @@ describe('useNotifications', () => {
   it('removes the realtime channel on unmount', async () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
 
-    const { unmount } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { unmount } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
     unmount();
 
     expect(mockRemoveChannel).toHaveBeenCalled();
@@ -245,12 +260,13 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1', is_read: true })], error: null });
     mockEq.mockResolvedValue({ error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(true);
 
     await act(async () => { result.current.markAsUnread('n1'); });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(false);
     expect(result.current.unreadCount).toBe(1);
@@ -263,10 +279,11 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1', is_read: true })], error: null });
     mockEq.mockResolvedValue({ error: { message: 'DB error' } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAsUnread('n1'); });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(true);
     expect(result.current.unreadCount).toBe(0);
@@ -280,10 +297,11 @@ describe('useNotifications', () => {
     });
     mockIn.mockResolvedValue({ error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAllAsUnread(); });
+    await settle();
 
     expect(result.current.unreadCount).toBe(2);
     expect(mockIn).toHaveBeenCalledWith('id', ['n1', 'n2']);
@@ -293,10 +311,11 @@ describe('useNotifications', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1', is_read: false })], error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAllAsUnread(); });
+    await settle();
 
     expect(mockIn).not.toHaveBeenCalled();
   });
@@ -309,10 +328,11 @@ describe('useNotifications', () => {
     });
     mockIn.mockResolvedValue({ error: { message: 'DB error' } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.markAllAsUnread(); });
+    await settle();
 
     expect(result.current.notifications[0].isRead).toBe(true);
     expect(result.current.notifications[1].isRead).toBe(true);
@@ -324,12 +344,13 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1' })], error: null });
     mockEq.mockResolvedValue({ error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(1);
 
     await act(async () => { result.current.deleteNotification('n1'); });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(0);
     expect(mockDelete).toHaveBeenCalled();
@@ -341,10 +362,11 @@ describe('useNotifications', () => {
     mockLimit.mockResolvedValue({ data: [makeRow({ id: 'n1' })], error: null });
     mockEq.mockResolvedValue({ error: { message: 'DB error' } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.deleteNotification('n1'); });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(1);
     expect(mockLimit).toHaveBeenCalledTimes(2);
@@ -358,10 +380,11 @@ describe('useNotifications', () => {
     });
     mockIn.mockResolvedValue({ error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.deleteAllNotifications(); });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(0);
     expect(mockDelete).toHaveBeenCalled();
@@ -372,10 +395,11 @@ describe('useNotifications', () => {
     mockGetSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
     mockLimit.mockResolvedValue({ data: [], error: null });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.deleteAllNotifications(); });
+    await settle();
 
     expect(mockDelete).not.toHaveBeenCalled();
   });
@@ -388,10 +412,11 @@ describe('useNotifications', () => {
     });
     mockIn.mockResolvedValue({ error: { message: 'DB error' } });
 
-    const { result } = renderHook(() => useNotifications('en'));
-    await act(async () => {});
+    const { result } = renderHook(() => useNotifications('en'), { wrapper: createQueryWrapper() });
+    await settle();
 
     await act(async () => { result.current.deleteAllNotifications(); });
+    await settle();
 
     expect(result.current.notifications).toHaveLength(2);
     expect(mockLimit).toHaveBeenCalledTimes(2);

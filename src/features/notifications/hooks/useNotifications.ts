@@ -1,9 +1,12 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '../../../lib/supabase';
+import { useCurrentUserId } from '../../../shared/hooks/useCurrentUserId';
 import type { Notification, Language } from '../../../shared/types';
 
 const NOTIFICATION_FETCH_LIMIT = 20;
+const NO_NOTIFICATIONS: Notification[] = [];
 
 const mapRow = (row: Record<string, unknown>): Notification => ({
   id: row.id as string,
@@ -16,134 +19,114 @@ const mapRow = (row: Record<string, unknown>): Notification => ({
   actorName: (row.actor as { name: string } | null)?.name ?? null,
 });
 
+const fetchNotifications = async (): Promise<Notification[]> => {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('id, actor_id, type, entity_id, entity_type, is_read, created_at, actor:users!actor_id(name)')
+    .order('created_at', { ascending: false })
+    .limit(NOTIFICATION_FETCH_LIMIT);
+
+  if (error) {
+    console.error('loadNotifications error:', error);
+    throw error;
+  }
+  return (data ?? []).map(row => mapRow(row as unknown as Record<string, unknown>));
+};
+
+interface NotificationAction {
+  name: string;
+  applyToCache: (current: Notification[]) => Notification[];
+  persist: () => PromiseLike<{ error: Error | null }>;
+}
+
 export const useNotifications = (lang: Language) => {
+  const queryClient = useQueryClient();
   const langRef = useRef(lang);
   useEffect(() => { langRef.current = lang; }, [lang]);
 
-  const [userId, setUserId] = useState('');
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const { currentUserId } = useCurrentUserId();
+  const queryKey = ['notifications', currentUserId];
+
+  const { data: notifications = NO_NOTIFICATIONS } = useQuery<Notification[]>({
+    queryKey,
+    queryFn: fetchNotifications,
+    enabled: currentUserId !== '',
+  });
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) setUserId(session.user.id);
-    }).catch((err) => console.error('getSession error:', err));
-  }, []);
-
-  const loadNotifications = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('id, actor_id, type, entity_id, entity_type, is_read, created_at, actor:users!actor_id(name)')
-      .order('created_at', { ascending: false })
-      .limit(NOTIFICATION_FETCH_LIMIT);
-
-    if (error) { console.error('loadNotifications error:', error); return; }
-    if (!data) return;
-
-    setNotifications(data.map(row => mapRow(row as unknown as Record<string, unknown>)));
-  }, []);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    // TODO: remove when this hook moves to TanStack Query
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadNotifications();
+    if (currentUserId === '') return;
 
     const channel = supabase
-      .channel(`notifications:${userId}`)
+      .channel(`notifications:${currentUserId}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${userId}` },
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${currentUserId}` },
         () => {
-          loadNotifications();
+          queryClient.invalidateQueries({ queryKey: ['notifications', currentUserId] });
           toast(langRef.current === 'en' ? 'You have a new notification' : 'Имате ново известие');
         },
       )
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [userId, loadNotifications]);
+  }, [currentUserId, queryClient]);
 
-  const markAsRead = useCallback(async (id: string) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true })
-      .eq('id', id);
-    if (error) {
-      console.error('markAsRead error:', error);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: false } : n));
-    }
-  }, []);
+  const { mutate: runAction } = useMutation({
+    mutationFn: async ({ persist }: NotificationAction) => {
+      const { error } = await persist();
+      if (error) throw error;
+    },
+    onMutate: async ({ applyToCache }) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Notification[]>(queryKey, (current = NO_NOTIFICATIONS) => applyToCache(current));
+    },
+    onError: (error, { name }) => {
+      console.error(`${name} error:`, error);
+      queryClient.invalidateQueries({ queryKey });
+    },
+  });
 
-  const markAllAsRead = useCallback(async () => {
+  const setReadState = (name: string, ids: string[], isRead: boolean, persist: () => PromiseLike<{ error: Error | null }>) => {
+    if (ids.length === 0) return;
+    runAction({
+      name,
+      applyToCache: current => current.map(n => ids.includes(n.id) ? { ...n, isRead } : n),
+      persist,
+    });
+  };
+
+  const markAsRead = (id: string) =>
+    setReadState('markAsRead', [id], true, () => supabase.from('notifications').update({ is_read: true }).eq('id', id));
+
+  const markAsUnread = (id: string) =>
+    setReadState('markAsUnread', [id], false, () => supabase.from('notifications').update({ is_read: false }).eq('id', id));
+
+  const markAllAsRead = () => {
     const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id);
-    if (unreadIds.length === 0) return;
+    setReadState('markAllAsRead', unreadIds, true, () => supabase.from('notifications').update({ is_read: true }).in('id', unreadIds));
+  };
 
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: true })
-      .in('id', unreadIds);
-    if (error) {
-      console.error('markAllAsRead error:', error);
-      setNotifications(prev => prev.map(n => unreadIds.includes(n.id) ? { ...n, isRead: false } : n));
-    }
-  }, [notifications]);
-
-  const markAsUnread = useCallback(async (id: string) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: false } : n));
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: false })
-      .eq('id', id);
-    if (error) {
-      console.error('markAsUnread error:', error);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
-    }
-  }, []);
-
-  const markAllAsUnread = useCallback(async () => {
+  const markAllAsUnread = () => {
     const readIds = notifications.filter(n => n.isRead).map(n => n.id);
-    if (readIds.length === 0) return;
+    setReadState('markAllAsUnread', readIds, false, () => supabase.from('notifications').update({ is_read: false }).in('id', readIds));
+  };
 
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: false })));
-    const { error } = await supabase
-      .from('notifications')
-      .update({ is_read: false })
-      .in('id', readIds);
-    if (error) {
-      console.error('markAllAsUnread error:', error);
-      setNotifications(prev => prev.map(n => readIds.includes(n.id) ? { ...n, isRead: true } : n));
-    }
-  }, [notifications]);
+  const deleteNotification = (id: string) =>
+    runAction({
+      name: 'deleteNotification',
+      applyToCache: current => current.filter(n => n.id !== id),
+      persist: () => supabase.from('notifications').delete().eq('id', id),
+    });
 
-  const deleteNotification = useCallback(async (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-    const { error } = await supabase
-      .from('notifications')
-      .delete()
-      .eq('id', id);
-    if (error) {
-      console.error('deleteNotification error:', error);
-      await loadNotifications();
-    }
-  }, [loadNotifications]);
-
-  const deleteAllNotifications = useCallback(async () => {
+  const deleteAllNotifications = () => {
     const allIds = notifications.map(n => n.id);
     if (allIds.length === 0) return;
-
-    setNotifications([]);
-    const { error } = await supabase
-      .from('notifications')
-      .delete()
-      .in('id', allIds);
-    if (error) {
-      console.error('deleteAllNotifications error:', error);
-      await loadNotifications();
-    }
-  }, [notifications, loadNotifications]);
+    runAction({
+      name: 'deleteAllNotifications',
+      applyToCache: () => NO_NOTIFICATIONS,
+      persist: () => supabase.from('notifications').delete().in('id', allIds),
+    });
+  };
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
