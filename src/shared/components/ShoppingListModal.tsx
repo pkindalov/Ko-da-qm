@@ -59,7 +59,9 @@ export const ShoppingListModal = ({ open, onClose, recipe, fridge, lang }: Shopp
     setChecked(next);
     try {
       localStorage.setItem(storageKey, JSON.stringify([...next]));
-    } catch {}
+    } catch {
+      // localStorage can be unavailable (private mode, quota); the list still works in memory
+    }
   };
 
   const toggle = (ing: string) => {
@@ -94,7 +96,12 @@ export const ShoppingListModal = ({ open, onClose, recipe, fridge, lang }: Shopp
     const title = (isEnglish ? 'Shopping list — ' : 'Списък за пазар — ') +
       (isEnglish && recipe.nameEn ? recipe.nameEn : recipe.name);
     if (navigator.share) {
-      try { await navigator.share({ title, text }); return; } catch {}
+      try {
+        await navigator.share({ title, text });
+        return;
+      } catch {
+        // user cancelled or share unsupported; fall back to copy
+      }
     }
     copy();
   };
