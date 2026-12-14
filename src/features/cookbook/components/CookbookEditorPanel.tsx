@@ -371,12 +371,15 @@ export const CookbookEditorPanel = ({ initialRecipes, lang, profile, onClose, on
             }
           >
             {({ url, loading }) => {
-              if (loading || !url) return (
-                <div className="cb-editor__preview-loading">
-                  {isEnglish ? 'Generating preview…' : 'Генериране на преглед…'}
-                </div>
-              );
-              if (isIOS || isAndroid) return (
+              if (loading || !url) {
+                return (
+                  <div className="cb-editor__preview-loading">
+                    {isEnglish ? 'Generating preview…' : 'Генериране на преглед…'}
+                  </div>
+                );
+              }
+              if (isIOS || isAndroid) {
+                return (
                 <div className="cb-editor__preview-fallback">
                   <p className="cb-editor__preview-fallback-text">
                     {isEnglish ? 'Inline preview isn\'t supported on mobile.' : 'Вграденият преглед не се поддържа на мобилни устройства.'}
@@ -385,7 +388,8 @@ export const CookbookEditorPanel = ({ initialRecipes, lang, profile, onClose, on
                     {isEnglish ? 'Open PDF in new tab' : 'Отвори PDF в нов таб'}
                   </a>
                 </div>
-              );
+                );
+              }
               return <iframe src={url} width="100%" height="100%" title="PDF preview" />;
             }}
           </BlobProvider>

@@ -22,8 +22,8 @@ export const usePublicRecipes = (options: { enabled?: boolean; userId?: string }
   const { data: publicRecipes = [], isPending } = useQuery<Recipe[]>({
     queryKey: ['publicRecipes', userId],
     queryFn: () => fetchPublicRecipes(userId!),
-    enabled: enabled && !!userId,
+    enabled: enabled && Boolean(userId),
   });
 
-  return { publicRecipes, loading: enabled && !!userId && isPending };
+  return { publicRecipes, loading: enabled && Boolean(userId) && isPending };
 };

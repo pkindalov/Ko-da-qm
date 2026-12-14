@@ -6,12 +6,12 @@ import type { Recipe, Profile } from '../../../shared/types';
 
 vi.mock('@react-pdf/renderer', () => ({
   pdf: vi.fn(() => ({ toBlob: vi.fn().mockResolvedValue(new Blob()) })),
-  PDFViewer: (_props: unknown) => null,
+  PDFViewer: () => null,
   Font: { register: vi.fn() },
-  Document: (_props: unknown) => null,
-  Page: (_props: unknown) => null,
-  View: (_props: unknown) => null,
-  Text: (_props: unknown) => null,
+  Document: () => null,
+  Page: () => null,
+  View: () => null,
+  Text: () => null,
   StyleSheet: { create: (s: unknown) => s },
 }));
 
