@@ -30,7 +30,7 @@
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitest/ui": "^4.1.5",
+    "@vitest/ui": "^4.1.12",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
@@ -39,6 +39,6 @@
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.3",
-    "vitest": "^4.1.5"
+    "vitest": "^4.1.12"
   }
 }
