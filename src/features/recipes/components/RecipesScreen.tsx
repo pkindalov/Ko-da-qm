@@ -54,13 +54,15 @@ const MEAL_OPTIONS: { id: MealType; en: string; bg: string }[] = [
 ];
 
 export const RecipesScreen = ({ recipes, addRecipe, removeRecipe, updateRecipe, favoriteRecipes, favoriteIds, onToggleFavorite, products, profile, lang, userEmail, fridge, openRecipeId, onRecipeOpened }: RecipesScreenProps) => {
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(openRecipeId ?? null);
+  const [previousOpenRecipeId, setPreviousOpenRecipeId] = useState(openRecipeId);
+  if (openRecipeId !== previousOpenRecipeId) {
+    setPreviousOpenRecipeId(openRecipeId);
+    if (openRecipeId) setDetail(openRecipeId);
+  }
 
   useEffect(() => {
-    if (openRecipeId) {
-      setDetail(openRecipeId);
-      onRecipeOpened?.();
-    }
+    if (openRecipeId) onRecipeOpened?.();
   }, [openRecipeId, onRecipeOpened]);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);

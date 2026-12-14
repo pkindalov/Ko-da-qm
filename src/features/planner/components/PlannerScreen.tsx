@@ -546,7 +546,7 @@ export const PlannerScreen = ({ recipes, fridge, products = [], profile, lang, p
     } else {
       doGeminiPlan(false);
     }
-  }, [planScope, weekData, doGeminiPlan]);
+  }, [planScope, weekData, doGeminiPlan, setOverwriteConfirmOpen]);
 
   const fridgeNames = useMemo(() => fridge.map(f => f.name.toLowerCase()), [fridge]);
 

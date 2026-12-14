@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Modal } from './Modal';
 import type { Recipe, FridgeItem, Language } from '../types';
 import './ShoppingListModal.css';
@@ -14,6 +14,14 @@ interface ShoppingListModalProps {
 const hasInFridge = (req: string, fridgeLow: string[]) => {
   const r = req.toLowerCase();
   return fridgeLow.some(f => f.includes(r) || r.includes(f));
+};
+
+const readSavedTicks = (storageKey: string): Set<string> => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(storageKey) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
 };
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -37,23 +45,15 @@ export const ShoppingListModal = ({ open, onClose, recipe, fridge, lang }: Shopp
   const have = required.filter(i => hasInFridge(i, fridgeLow));
 
   const storageKey = `kdj-shop-${recipe.id}`;
-  const [checked, setChecked] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(storageKey) ?? '[]') as string[]);
-    } catch {
-      return new Set();
-    }
-  });
+  const [checked, setChecked] = useState<Set<string>>(() => readSavedTicks(storageKey));
   const [toastMsg, setToastMsg] = useState('');
 
-  useEffect(() => {
-    if (!open) return;
-    try {
-      setChecked(new Set(JSON.parse(localStorage.getItem(storageKey) ?? '[]') as string[]));
-    } catch {
-      setChecked(new Set());
-    }
-  }, [recipe.id, open]);
+  const activeStorageKey = open ? storageKey : null;
+  const [syncedStorageKey, setSyncedStorageKey] = useState(activeStorageKey);
+  if (activeStorageKey !== syncedStorageKey) {
+    setSyncedStorageKey(activeStorageKey);
+    if (activeStorageKey !== null) setChecked(readSavedTicks(activeStorageKey));
+  }
 
   const persist = (next: Set<string>) => {
     setChecked(next);
