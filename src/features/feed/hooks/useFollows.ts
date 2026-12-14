@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '../../../lib/supabase';
+import { useCurrentUserId } from '../../../shared/hooks/useCurrentUserId';
 import type { Language } from '../../../shared/types';
 
 interface UseFollowsResult {
@@ -9,16 +10,6 @@ interface UseFollowsResult {
   loading: boolean;
   toggleFollow: (targetUserId: string) => void;
 }
-
-const fetchCurrentUserId = async (): Promise<string> => {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    return session?.user?.id ?? '';
-  } catch (err) {
-    console.error('useFollows getSession error:', err);
-    return '';
-  }
-};
 
 const fetchFollowingIds = async (userId: string): Promise<string[]> => {
   const { data, error } = await supabase
@@ -36,10 +27,7 @@ const fetchFollowingIds = async (userId: string): Promise<string[]> => {
 export const useFollows = (lang: Language = 'bg'): UseFollowsResult => {
   const queryClient = useQueryClient();
 
-  const { data: currentUserId = '', isPending: userIdPending } = useQuery<string>({
-    queryKey: ['currentUserId'],
-    queryFn: fetchCurrentUserId,
-  });
+  const { currentUserId, isPending: userIdPending } = useCurrentUserId();
 
   const { data: followingIds = [], isPending: followsPending } = useQuery<string[]>({
     queryKey: ['followingIds', currentUserId],

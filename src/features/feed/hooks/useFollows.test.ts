@@ -90,7 +90,7 @@ describe('useFollows', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.followingIds).toEqual([]);
-    expect(consoleSpy).toHaveBeenCalledWith('useFollows getSession error:', expect.any(Error));
+    expect(consoleSpy).toHaveBeenCalledWith('getSession error:', expect.any(Error));
     consoleSpy.mockRestore();
   });
 
