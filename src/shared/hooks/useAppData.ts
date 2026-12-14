@@ -111,6 +111,8 @@ export const useAppData = (lang: Language = 'bg') => {
   };
 
   useEffect(() => {
+    // TODO: remove when this hook moves to TanStack Query
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadAll();
   }, []);
 

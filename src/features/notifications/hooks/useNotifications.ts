@@ -45,6 +45,8 @@ export const useNotifications = (lang: Language) => {
   useEffect(() => {
     if (!userId) return;
 
+    // TODO: remove when this hook moves to TanStack Query
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadNotifications();
 
     const channel = supabase

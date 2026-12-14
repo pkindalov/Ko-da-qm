@@ -17,10 +17,6 @@ export default tseslint.config(
       'no-lonely-if': 'error',
       'no-var': 'error',
       'no-implicit-coercion': 'error',
-      // React Compiler rules: existing code needs refactors, tracked as a follow-up
-      'react-hooks/set-state-in-effect': 'off',
-      'react-hooks/refs': 'off',
-      'react-hooks/preserve-manual-memoization': 'off',
     },
   },
 )

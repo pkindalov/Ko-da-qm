@@ -43,10 +43,14 @@ export const FlipbookModal = ({ recipes, lang, onClose }: FlipbookModalProps) =>
   // Reset when switching between single-page and two-page modes (device rotation).
   // Also cancels any in-flight flip timer so it can't overwrite the reset spread,
   // and serves as the unmount cleanup via the returned teardown function.
-  useEffect(() => {
-    if (flipTimerRef.current !== null) clearTimeout(flipTimerRef.current);
+  const [previousIsMobile, setPreviousIsMobile] = useState(isMobile);
+  if (isMobile !== previousIsMobile) {
+    setPreviousIsMobile(isMobile);
     setSpread(0);
     setFlipState(null);
+  }
+
+  useEffect(() => {
     return () => { if (flipTimerRef.current !== null) clearTimeout(flipTimerRef.current); };
   }, [isMobile]);
 
@@ -96,8 +100,10 @@ export const FlipbookModal = ({ recipes, lang, onClose }: FlipbookModalProps) =>
 
   const goForwardRef = useRef(goForward);
   const goBackwardRef = useRef(goBackward);
-  goForwardRef.current = goForward;
-  goBackwardRef.current = goBackward;
+  useEffect(() => {
+    goForwardRef.current = goForward;
+    goBackwardRef.current = goBackward;
+  });
 
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 

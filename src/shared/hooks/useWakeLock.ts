@@ -16,19 +16,12 @@ interface WakeLockNavigator {
 // the lock when the tab becomes visible again, since browsers drop it on hide.
 // Degrades silently to 'unsupported' when the API is missing (e.g. jsdom, Safari).
 export const useWakeLock = (active: boolean): WakeLockStatus => {
-  const [status, setStatus] = useState<WakeLockStatus>('off');
+  const [lockStatus, setLockStatus] = useState<'on' | 'off'>('off');
+  const isSupported = (navigator as Navigator & WakeLockNavigator).wakeLock != null;
 
   useEffect(() => {
-    if (!active) {
-      setStatus('off');
-      return;
-    }
-
     const wakeLock = (navigator as Navigator & WakeLockNavigator).wakeLock;
-    if (wakeLock == null) {
-      setStatus('unsupported');
-      return;
-    }
+    if (!active || wakeLock == null) return;
 
     let sentinel: WakeLockSentinelLike | null = null;
     let cancelled = false;
@@ -40,11 +33,11 @@ export const useWakeLock = (active: boolean): WakeLockStatus => {
           sentinel.release();
           return;
         }
-        sentinel.addEventListener('release', () => setStatus('off'));
-        setStatus('on');
+        sentinel.addEventListener('release', () => setLockStatus('off'));
+        setLockStatus('on');
       } catch {
         // User-agent refused (e.g. low battery, no user gesture) — not an error.
-        setStatus('off');
+        setLockStatus('off');
       }
     };
 
@@ -59,8 +52,10 @@ export const useWakeLock = (active: boolean): WakeLockStatus => {
       cancelled = true;
       document.removeEventListener('visibilitychange', handleVisibility);
       sentinel?.release().catch(() => {});
+      setLockStatus('off');
     };
   }, [active]);
 
-  return status;
+  if (!active) return 'off';
+  return isSupported ? lockStatus : 'unsupported';
 };
